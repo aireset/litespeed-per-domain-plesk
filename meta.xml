@@ -2,10 +2,10 @@
 <module>
   <id>toggle-litespeed</id>
   <name>Toggle LiteSpeed</name>
-  <description>Ativa ou desativa o LiteSpeed por domínio.</description>
+  <description>Consulte e filtre a configuração do LiteSpeed por domínio.</description>
   <category>performance</category>
-  <version>1.6.0</version>
-  <release>005</release>
+  <version>1.6.1</version>
+  <release>006</release>
   <vendor>Aireset Agência Digital</vendor>
   <url>https://github.com/aireset/litespeed-per-domain-plesk</url>
   <support_url>https://github.com/aireset/litespeed-per-domain-plesk/issues</support_url>

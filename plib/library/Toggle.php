@@ -4,17 +4,42 @@
  */
 class Modules_ToggleLitespeed_Toggle
 {
+    public static function forDomain(pm_Domain $domain)
+    {
+        try {
+            return self::isEnabled($domain->getVhostSystemPath(), $domain->getName());
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
+    // A leitura nunca exibe caminhos, trechos da configuração ou conteúdo de outros vhosts.
     public static function isEnabled($vhost, $domain)
     {
-        // $path = "/var/www/vhosts/{$domain}/conf/vhost.conf";
-        $path = "{$vhost}/conf/vhost.conf";
+        $base = rtrim((string) $vhost, '/');
+        if ('' === $base || '/' !== $base[0] || basename($base) !== $domain || realpath($base) !== $base) {
+            return null;
+        }
+        $dir = $base . '/conf';
+        if (is_link($dir) || !is_dir($dir) || !is_readable($dir)) {
+            return null;
+        }
+        $path = $dir . '/vhost.conf';
+        if (is_link($path)) {
+            return null;
+        }
+        if (!file_exists($path)) {
+            return false;
+        }
+        if (!is_file($path) || !is_readable($path)) {
+            return null;
+        }
+        $config = @file_get_contents($path, false, null, 0, 1048577);
+        if (false === $config || strlen($config) > 1048576) {
+            return null;
+        }
 
-        echo $path;
-        echo file_exists($path);
-        echo file_get_contents($path);
-
-        // return file_exists($path)
-            // && strpos(file_get_contents($path), 'ProxyPass') !== false;
+        return 1 === preg_match('~^[\t ]*ProxyPass[\t ]+/[\t ]+http://127\.0\.0\.1:1080/[\t ]*\r?$~mi', $config);
     }
 
     public static function apply($vhost, $domain, $enable)
