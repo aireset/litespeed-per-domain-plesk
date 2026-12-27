@@ -1,35 +1,29 @@
 <?php
-// inicializa o contexto do módulo
 pm_Context::init('toggle-litespeed');
-
-// lê o domínio via GET (Plesk injeta id=DOM_ID quando context=domain)
-$domainId = (int) ($_GET['id'] ?? 0);
-$domain   = $domainId ? pm_Domain::getById($domainId) : null;
-
-if (! $domain) {
-    echo '<p>Selecione um domínio para alternar o LiteSpeed.</p>';
-    exit;
+try {
+    $domain = pm_Session::getCurrentDomain();
+    if (!$domain instanceof pm_Domain || (isset($_GET['id']) && (string) $domain->getId() !== $_GET['id'])) {
+        throw new RuntimeException();
+    }
+    $status = $domain->hasHosting() ? Modules_ToggleLitespeed_Toggle::forDomain($domain) : null;
+} catch (Throwable $e) {
+    http_response_code(403);
+    echo '<p>Selecione o site no Plesk para consultar a situação do LiteSpeed.</p>';
+    return;
 }
-
-// verifica status atual
-$status = Modules_ToggleLitespeed_Toggle::isEnabled($domain->getName());
-$action = $status ? 'disable' : 'enable';
-$label  = $status ? 'Desativar LiteSpeed' : 'Ativar LiteSpeed';
 ?>
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <title>Toggle LiteSpeed – <?= htmlspecialchars($domain->getName()) ?></title>
-  <link rel="stylesheet" href="<?= pm_Context::getBaseUrl() ?>css/style.css">
+  <meta charset="utf-8">
+  <title>LiteSpeed</title>
+  <link rel="stylesheet" href="<?= htmlspecialchars(pm_Context::getBaseUrl(), ENT_QUOTES, 'UTF-8') ?>css/status.css?v=1.6.1">
 </head>
 <body>
-  <h2>LiteSpeed em <strong><?= htmlspecialchars($domain->getName()) ?></strong></h2>
-  <form method="get" action="<?= pm_Context::getBaseUrl() ?>toggle.php">
-    <input type="hidden" name="id" value="<?= $domainId ?>">
-    <input type="hidden" name="action" value="<?= $action ?>">
-    <button type="submit"><?= $label ?></button>
-  </form>
-  <p>Status atual: <strong><?= $status ? 'Ativado' : 'Desativado' ?></strong></p>
+  <main id="ls-status">
+    <h1>LiteSpeed em <?= htmlspecialchars($domain->getName(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h1>
+    <p>Configuração do proxy local · <strong><?= null === $status ? 'Não verificado' : ($status ? 'Ativado' : 'Desativado') ?></strong></p>
+    <p>Somente consulta. Nenhum arquivo de hospedagem foi alterado.</p>
+  </main>
 </body>
 </html>
